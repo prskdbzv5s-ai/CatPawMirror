@@ -1,0 +1,29 @@
+name: sync-upstream
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync from woleigedouer/CatPawOpen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/woleigedouer/CatPawOpen.git
+          git fetch --depth=1 upstream main
+          git rm -r -q --ignore-unmatch dist sources
+          git checkout FETCH_HEAD -- dist sources README.md .gitattributes 2>/dev/null || git checkout FETCH_HEAD -- dist sources README.md
+          if [ -n "$(git status --porcelain)" ]; then
+            git commit -m "sync upstream $(date -u +%Y%m%d-%H%M)"
+            git push origin HEAD:main
+          else
+            echo "nothing to sync"
+          fi
